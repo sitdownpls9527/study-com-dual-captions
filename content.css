@@ -1,0 +1,51 @@
+/* Dual captions overlay: EN + zh-TW */
+#study-com-zh-overlay {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 56px;
+  max-width: 90%;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.88);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 9998;
+  font-family: "Microsoft JhengHei", "PingFang TC", "Helvetica Neue", sans-serif;
+  transition: opacity 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Line 1: English */
+#study-com-zh-overlay .study-com-en {
+  font-size: 14px;
+  color: #c8e6fc;
+  line-height: 1.4;
+}
+
+/* Line 2: zh-TW translation */
+#study-com-zh-overlay .study-com-zh {
+  font-size: 17px;
+  color: #fff;
+  font-weight: 500;
+}
+
+#study-com-zh-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#study-com-zh-overlay.loading .study-com-zh {
+  color: #aaa;
+  font-style: italic;
+}
+
+/* Hide Wistia native captions to avoid duplicate EN */
+.wistia_video [class*="caption"]:not(#study-com-zh-overlay) {
+  visibility: hidden !important;
+}

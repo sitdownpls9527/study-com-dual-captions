@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dual Captions Settings</title>
+  <style>
+    body {
+      width: 320px;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: #333;
+    }
+    h2 {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      color: #555;
+    }
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 13px;
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #0096b2;
+    }
+    .hint {
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    button {
+      width: 100%;
+      padding: 8px 12px;
+      background: #0096b2;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { background: #007a91; }
+    button.btn-secondary {
+      background: #555;
+      margin-top: 4px;
+    }
+    button.btn-secondary:hover { background: #333; }
+    button.btn-pause { background: #c00; }
+    button.btn-pause:hover { background: #a00; }
+    button.btn-resume { background: #0a0; }
+    button.btn-resume:hover { background: #080; }
+    .status {
+      margin-top: 8px;
+      font-size: 12px;
+      min-height: 18px;
+    }
+    .status.ok { color: #0a0; }
+    .status.err { color: #c00; }
+    .donate { margin: 0; font-size: 12px; text-align: center; }
+    .donate a { color: #0096b2; text-decoration: none; }
+    .donate a:hover { text-decoration: underline; }
+    .donate-addr {
+      margin-top: 6px;
+      padding: 6px 8px;
+      background: #f5f5f5;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 11px;
+      word-break: break-all;
+      color: #333;
+    }
+    .donate-copy {
+      margin-top: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      background: transparent;
+      color: #0096b2;
+      width: auto;
+    }
+    .donate-copy:hover { background: #eee; }
+    .checkbox-label { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; cursor: pointer; }
+    .checkbox-label input { width: auto; margin: 0; }
+    .donate-qr {
+      display: block;
+      margin: 8px auto 4px;
+      width: 100px;
+      height: 100px;
+      border-radius: 6px;
+      background: #fff;
+      padding: 4px;
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+<body>
+  <h2>Study.com Dual Captions</h2>
+  <label for="targetLanguage">Target language</label>
+  <select id="targetLanguage">
+    <option value="zh-TW">繁體中文 (zh-TW)</option>
+    <option value="zh-CN">简体中文 (zh-CN)</option>
+    <option value="es">Español (es)</option>
+    <option value="fr">Français (fr)</option>
+    <option value="de">Deutsch (de)</option>
+    <option value="ja">日本語 (ja)</option>
+    <option value="ko">한국어 (ko)</option>
+    <option value="pt">Português (pt)</option>
+    <option value="vi">Tiếng Việt (vi)</option>
+    <option value="th">ไทย (th)</option>
+    <option value="id">Bahasa Indonesia (id)</option>
+    <option value="ru">Русский (ru)</option>
+    <option value="ar">العربية (ar)</option>
+  </select>
+  <p class="hint">Saved automatically. Change anytime.</p>
+  <label for="translationSource">Translation source</label>
+  <select id="translationSource">
+    <option value="mymemory">MyMemory (free)</option>
+    <option value="libretranslate">LibreTranslate (free)</option>
+    <option value="lingva">Lingva (Google-style, free, no key)</option>
+    <option value="google">Google Translate (your API key)</option>
+  </select>
+  <p class="hint">Free options = machine translation; quota is per user. If one hits its limit, another is tried automatically. Lingva = same quality as Google, no key.</p>
+  <div id="googleKeySection">
+    <label for="googleKey">Google Cloud Translation API Key</label>
+    <input type="password" id="googleKey" placeholder="Enter API Key" autocomplete="off">
+    <p class="hint">Only used when "Google Translate" is selected. ≈500K chars/month free.</p>
+  </div>
+  <label for="subtitleTrackMode">Subtitle display</label>
+  <select id="subtitleTrackMode">
+    <option value="dual">Dual (EN + translation)</option>
+    <option value="single">Single (translation only)</option>
+  </select>
+  <p class="hint">Dual shows both lines; single shows only the translated line.</p>
+  <button id="save">Save settings</button>
+  <p class="status" id="status"></p>
+  <hr style="margin:12px 0;border:0;border-top:1px solid #eee">
+  <label class="checkbox-label">
+    <input type="checkbox" id="autoSaveSubtitles">
+    Auto-save subtitles to Downloads when ready
+  </label>
+  <p class="hint" style="margin-bottom:8px">When enabled, subtitle files are saved automatically after translation. Off by default.</p>
+  <button id="openFolder" class="btn-secondary">Open downloads page</button>
+  <p class="hint" style="margin-top:4px">Find files starting with <code>StudyComSubtitles_</code> in the list.</p>
+  <button id="saveSubtitles" class="btn-secondary">Save current video subtitles</button>
+  <p class="hint" style="margin-top:4px">Use on a Study.com video page after captions have loaded.</p>
+  <hr style="margin:12px 0;border:0;border-top:1px solid #eee">
+  <button type="button" id="pauseExtension" class="btn-pause">Pause this extension</button>
+  <p class="hint" style="margin-top:4px">Temporarily disables captions on Study.com. Click again to resume. Refresh the video page after resuming.</p>
+  <hr style="margin:12px 0;border:0;border-top:1px solid #eee">
+  <p class="donate">
+    ❤️ Support open source · Donate (USDT TRC20)<br>
+    <img id="donateQr" class="donate-qr" alt="QR code for USDT TRC20 address" width="100" height="100"><br>
+    <span class="donate-addr" id="donateAddr" title="USDT TRC20"></span><br>
+    <button type="button" class="donate-copy" id="copyDonate">Copy address</button>
+  </p>
+  <script src="popup.js"></script>
+</body>
+</html>

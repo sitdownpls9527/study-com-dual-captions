@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Study.com Dual Captions (EN \u2192 zh-TW)",
+  "version": "1.0.0",
+  "description": "Show English captions with Traditional Chinese translation on Study.com videos. Free and open source.",
+  "permissions": [
+    "storage",
+    "downloads",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*.study.com/*",
+    "https://api.mymemory.translated.net/*",
+    "https://fast.wistia.com/*",
+    "https://fast.wistia.net/*",
+    "https://translation.googleapis.com/*",
+    "https://api.qrserver.com/*",
+    "https://libretranslate.com/*",
+    "https://libretranslate.argosopentech.com/*",
+    "https://lingva.ml/*",
+    "https://translate.igna.wtf/*",
+    "https://translate.plausibility.cloud/*",
+    "https://lingva.lunar.icu/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Dual Captions Settings"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.study.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
