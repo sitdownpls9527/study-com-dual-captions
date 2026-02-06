@@ -6,6 +6,26 @@
 const GOOGLE_KEY_STORAGE = "google_translate_api_key";
 const TRANSLATION_SOURCE_STORAGE = "translation_source";
 const TARGET_LANGUAGE_STORAGE = "target_language";
+const OLLAMA_MODEL_STORAGE = "ollama_model";
+const OLLAMA_BASE_URL_STORAGE = "ollama_base_url";
+const OLLAMA_DEFAULT_BASE = "http://127.0.0.1:11435/v1";
+function getOllamaChatUrl(base) {
+  const b = (base || OLLAMA_DEFAULT_BASE).trim().replace(/\/+$/, "");
+  const path = /\/v1(\/|$)/i.test(b) ? "/chat/completions" : "/api/chat";
+  return b ? b + path : OLLAMA_DEFAULT_BASE + "/chat/completions";
+}
+function extractChatContent(data) {
+  if (!data || typeof data !== "object") return "";
+  const c = data.message?.content ?? data.content ?? data.text ?? data.output ?? data.response;
+  if (typeof c === "string" && c.trim()) return c.trim();
+  const choice = data.choices?.[0] ?? data.data?.[0];
+  const msg = choice?.message ?? choice;
+  if (msg && typeof msg.content === "string" && msg.content.trim()) return msg.content.trim();
+  if (choice?.delta?.content) return String(choice.delta.content).trim();
+  const first = data.choices?.[0];
+  if (first?.text) return String(first.text).trim();
+  return "";
+}
 const MYMEMORY_URL = "https://api.mymemory.translated.net/get";
 const GOOGLE_TRANSLATE_URL = "https://translation.googleapis.com/language/translate/v2";
 const LIBRETRANSLATE_URLS = [
@@ -138,6 +158,86 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     tryFetchVtt(id).then(sendResponse);
     return true;
   }
+  if (msg.type === "TEST_OLLAMA") {
+    (async () => {
+      const { [OLLAMA_MODEL_STORAGE]: model, [OLLAMA_BASE_URL_STORAGE]: baseUrl } = await chrome.storage.local.get([OLLAMA_MODEL_STORAGE, OLLAMA_BASE_URL_STORAGE]);
+      const modelName = (model || "translategemma:4b").trim() || "translategemma:4b";
+      const url = getOllamaChatUrl(baseUrl);
+      const testPrompt = "Translate to Traditional Chinese. Reply with only the translation, nothing else: Hello";
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "StudyComDualCaptions/1.0",
+          },
+          body: JSON.stringify({ model: modelName, messages: [{ role: "user", content: testPrompt }], stream: false }),
+        });
+        const raw = await res.text();
+        const status = res.status;
+        const statusText = res.statusText;
+        if (status === 403) return { ok: false, error: "ollama_403_forbidden", status, statusText, rawPreview: raw.slice(0, 500), requestUrl: url };
+        let data;
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch (_) {
+          return { ok: false, error: "ollama_invalid_response", rawPreview: raw.slice(0, 500), status, statusText };
+        }
+        if (data.error) return { ok: false, error: String(data.error), rawPreview: raw.slice(0, 500), status, statusText };
+        const content = extractChatContent(data);
+        if (!content) {
+          return { ok: false, error: "ollama_no_content", rawPreview: raw.slice(0, 1500), status, statusText, debugKeys: data ? Object.keys(data) : [] };
+        }
+        return { ok: true, content, status, statusText };
+      } catch (e) {
+        return { ok: false, error: (e.message || "ollama_connection_failed").replace(/^Failed to execute.*$/i, "ollama_connection_failed") };
+      }
+    })().then(sendResponse);
+    return true;
+  }
+  if (msg.type === "TRANSLATE_OLLAMA_FULL") {
+    const texts = msg.texts || [];
+    if (texts.length === 0) {
+      sendResponse({ ok: true, translated: [] });
+      return true;
+    }
+    (async () => {
+      const { [TARGET_LANGUAGE_STORAGE]: target, [OLLAMA_MODEL_STORAGE]: model, [OLLAMA_BASE_URL_STORAGE]: baseUrl } = await chrome.storage.local.get([TARGET_LANGUAGE_STORAGE, OLLAMA_MODEL_STORAGE, OLLAMA_BASE_URL_STORAGE]);
+      const targetLang = (msg.targetLang || target || "zh-TW").trim();
+      const modelName = (msg.model || model || "translategemma:4b").trim() || "translategemma:4b";
+      const langNames = { "zh-TW": "Traditional Chinese", "zh-CN": "Simplified Chinese", "es": "Spanish", "fr": "French", "de": "German", "ja": "Japanese", "ko": "Korean", "pt": "Portuguese", "vi": "Vietnamese", "th": "Thai", "id": "Indonesian", "ru": "Russian", "ar": "Arabic" };
+      const langLabel = langNames[targetLang] || targetLang;
+      const prompt = `Translate the following subtitle lines to ${langLabel}. Output exactly ${texts.length} lines. One translation per line, in the same order. No numbering and no other text.\n\n${texts.join("\n")}`;
+      const url = getOllamaChatUrl(msg.baseUrl || baseUrl);
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "StudyComDualCaptions/1.0",
+          },
+          body: JSON.stringify({ model: modelName, messages: [{ role: "user", content: prompt }], stream: false }),
+        });
+        const raw = await res.text();
+        if (res.status === 403) return { ok: false, error: "ollama_403_forbidden" };
+        let data;
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch (_) {
+          return { ok: false, error: "ollama_invalid_response" };
+        }
+        if (data.error) return { ok: false, error: String(data.error) };
+        const content = extractChatContent(data);
+        if (!content) return { ok: false, error: res.ok ? "ollama_empty" : (data.error || "ollama_no_content") };
+        const lines = content.split(/\n/).map((s) => s.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
+        const translated = texts.map((_, i) => lines[i] || "");
+        return { ok: true, translated };
+      } catch (e) {
+        return { ok: false, error: (e.message || "ollama_connection_failed").replace(/^Failed to execute.*$/i, "ollama_connection_failed") };
+      }
+    })().then(sendResponse);
+    return true;
+  }
   if (msg.type !== "TRANSLATE") return;
   const text = (msg.text || "").trim();
   if (!text) {
@@ -204,8 +304,34 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
       return null;
     };
+    const tryOllama = async () => {
+      const { [OLLAMA_MODEL_STORAGE]: model, [OLLAMA_BASE_URL_STORAGE]: baseUrl } = await chrome.storage.local.get([OLLAMA_MODEL_STORAGE, OLLAMA_BASE_URL_STORAGE]);
+      const modelName = (model || "translategemma:4b").trim() || "translategemma:4b";
+      const langNames = { "zh-TW": "Traditional Chinese", "zh-CN": "Simplified Chinese", "es": "Spanish", "fr": "French", "de": "German", "ja": "Japanese", "ko": "Korean", "pt": "Portuguese", "vi": "Vietnamese", "th": "Thai", "id": "Indonesian", "ru": "Russian", "ar": "Arabic" };
+      const langLabel = langNames[targetLang] || targetLang;
+      const prompt = `Translate the following to ${langLabel}. Reply with only the translation, nothing else.\n\n${text}`;
+      const url = getOllamaChatUrl(baseUrl);
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "StudyComDualCaptions/1.0",
+          },
+          body: JSON.stringify({ model: modelName, messages: [{ role: "user", content: prompt }], stream: false }),
+        });
+        const data = await res.json();
+        const t = (data.message && data.message.content) ? String(data.message.content).trim() : "";
+        return t || null;
+      } catch (_) { return null; }
+    };
     let translated = null;
-    if (preferred === "google") {
+    if (preferred === "ollama") {
+      translated = await tryOllama();
+      if (!translated) translated = await tryMyMemory();
+      if (!translated) translated = await tryLingva();
+      if (!translated) translated = await tryLibreTranslate();
+    } else if (preferred === "google") {
       translated = await tryGoogle();
       if (!translated) translated = await tryLingva();
       if (!translated) translated = await tryMyMemory();

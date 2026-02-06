@@ -59,10 +59,14 @@
   function getSubtitlesForSave() {
     const title = (document.title || "Study.com").replace(/[\s|｜]/g, " ").trim();
     if (vttCues && vttCues.length > 0) {
+      const hasAnyZh = vttCues.some((c) => {
+        const z = (c.zh || "").trim();
+        return z.length > 0 && !z.startsWith("[Translation failed:");
+      });
       return {
         title,
         vttEn: buildVttFromCues(vttCues, false),
-        vttZh: buildVttFromCues(vttCues, true),
+        vttZh: hasAnyZh ? buildVttFromCues(vttCues, true) : undefined,
       };
     }
     const video = getVideo();
@@ -79,10 +83,14 @@
         zh: preloadMap[c.text?.trim()] || "",
       });
     }
+    const hasAnyZh = cues.some((c) => {
+      const z = (c.zh || "").trim();
+      return z.length > 0 && !z.startsWith("[Translation failed:");
+    });
     return {
       title,
       vttEn: buildVttFromCues(cues, false),
-      vttZh: buildVttFromCues(cues, true),
+      vttZh: hasAnyZh ? buildVttFromCues(cues, true) : undefined,
     };
   }
 
@@ -334,14 +342,33 @@
 
   function startVttOverlay(video, cues) {
     if (timeupdateId) return;
+    let translatingShown = false;
     function onTime() {
       const t = video.currentTime;
       const c = findCueAtTime(cues, t);
-      if (c) showDual(c.text, c.zh || "", false);
-      else clearCaption();
+      if (c) {
+        const zh = c.zh || "";
+        // If translation is not ready and video is playing, show "Translating…"
+        if (!zh && video.currentTime > 0 && !video.paused) {
+          if (!translatingShown) {
+            setLoading(c.text);
+            translatingShown = true;
+          }
+        } else {
+          translatingShown = false;
+          showDual(c.text, zh, false);
+        }
+      } else {
+        translatingShown = false;
+        clearCaption();
+      }
     }
     video.addEventListener("timeupdate", onTime);
-    timeupdateId = () => video.removeEventListener("timeupdate", onTime);
+    video.addEventListener("play", onTime);
+    timeupdateId = () => {
+      video.removeEventListener("timeupdate", onTime);
+      video.removeEventListener("play", onTime);
+    };
     onTime();
   }
 
@@ -367,6 +394,26 @@
     run();
   }
 
+  /** Ollama: send full subtitle at once, get full translation, then mount. Some wait time. */
+  function translateVttCuesOllama(cues, done) {
+    const texts = cues.map((c) => c.text || "");
+    // Show "Translating…" immediately when translation starts
+    const video = getVideo();
+    if (video && video.currentTime > 0) {
+      setLoading("");
+    }
+    chrome.runtime.sendMessage({ type: "TRANSLATE_OLLAMA_FULL", texts }, (res) => {
+      if (res && res.ok && Array.isArray(res.translated) && res.translated.length > 0) {
+        res.translated.forEach((zh, i) => {
+          if (cues[i]) cues[i].zh = zh || "";
+        });
+      } else if (res && !res.ok && cues.length > 0) {
+        cues[0].zh = "[Translation failed: " + (res.error || "check Ollama connection") + "]";
+      }
+      done();
+    });
+  }
+
   function tryVttThenTrack(video) {
     const wistiaId = getWistiaId();
     if (!wistiaId) {
@@ -381,9 +428,17 @@
           return;
         }
         vttCues = rawCues;
-        translateVttCues(vttCues, () => {
-          startVttOverlay(video, vttCues);
-          autoSaveSubtitles();
+        chrome.storage.local.get("translation_source", (data) => {
+          const source = (data.translation_source || "mymemory").toLowerCase();
+          const onDone = () => {
+            startVttOverlay(video, vttCues);
+            autoSaveSubtitles();
+          };
+          if (source === "ollama") {
+            translateVttCuesOllama(vttCues, onDone);
+          } else {
+            translateVttCues(vttCues, onDone);
+          }
         });
       } else {
         tryHookTextTracks(video);

@@ -23,6 +23,7 @@ This policy describes how the **Study.com Dual Captions** Chrome extension handl
   - LibreTranslate (libretranslate.com, libretranslate.argosopentech.com)
   - Lingva (lingva.ml and other public instances)
   - Google Cloud Translation (only if you enter your own API key in the extension)
+  - **Ollama (local)**: If you choose “Ollama (local, full subtitle)”, caption text is sent only to your local Ollama instance via the local proxy (e.g. http://127.0.0.1:11435 → http://127.0.0.1:11434). No caption data is sent to the internet.
 - This is necessary to show translated subtitles. We do not control these third-party services; their own privacy policies apply to the data they receive.
 
 ## Data stored on your device

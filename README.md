@@ -1,6 +1,6 @@
 # Study.com Dual Captions (EN → zh-TW)
 
-**Free & open source** · [MIT License](LICENSE)
+**Free & open source** · [MIT License](LICENSE) · [GitHub](https://github.com/sitdownpls9527/study-com-dual-captions)
 
 Chrome extension that shows **English captions with Traditional Chinese translation** on Study.com videos. Choose from free machine-translation sources (MyMemory, LibreTranslate, Lingva) or your own Google API key. **Lingva** uses the same Google Translate engine without an API key (no quota for you). If one free source hits its limit, the extension automatically tries the others. **Quota is per user** (per device/IP for free APIs; per key for Google). Star, fork, and publish to Chrome Web Store welcome.
 
@@ -30,8 +30,16 @@ Chrome extension that shows **English captions with Traditional Chinese translat
 ## Translation
 
 - **All sources use machine translation** (statistical/neural MT), not generative AI. **Quota is per user**: free APIs limit by IP/device; Google uses your key’s quota.
-- **Translation source** (popup): **MyMemory (free)**, **LibreTranslate (free)**, **Lingva (Google-style, free, no key)**, or **Google (your API key)**. If one free source hits its limit, the extension automatically tries the others. **Lingva** is a public front-end to Google Translate—same quality, no API key, effectively unlimited per user.
+- **Translation source** (popup): **MyMemory (free)**, **LibreTranslate (free)**, **Lingva (Google-style, free, no key)**, **Google (your API key)**, or **Ollama (local)**. If one free source hits its limit, the extension automatically tries the others. **Lingva** is a public front-end to Google Translate—same quality, no API key, effectively unlimited per user.
 - **Google**: Only when "Google Translate" is selected, enter and save your API key (≈500K chars/month free). Stored locally; used only for translation requests.
+- **Ollama**: Use a local Ollama server for full-subtitle translation. If you get 403, use the proxy below.
+
+### Ollama（僅保留轉發方案）
+
+**本機轉發（推薦）**  
+專案內 **`ollama-proxy.py`**（免 Node）：終端執行 `python3 ollama-proxy.py 11435`，擴充功能 URL 設成 `http://127.0.0.1:11435/v1`。Proxy 會轉發到本機 11434 並去掉 Origin，即可避開 403。使用時該終端需保持開啟。
+
+**Mac 快速啟動**：雙擊 **`start-ollama-proxy.command`** 即可啟動 proxy（無需手動輸入指令）。
 
 ## Subtitle files
 
@@ -56,15 +64,16 @@ Chrome extension that shows **English captions with Traditional Chinese translat
 
 This project is free and open source. If it helps you, you can support development with USDT (TRC20):
 
-| Network | Address (replace with your wallet) |
-|---------|-------------------------------------|
+| Network | Donation address |
+|---------|-------------------|
 | **USDT (TRC20)** | `TLZ2miFTzLpj98ZLWz6DUc1c79xAGocHSB` |
 
-Donations are optional and do not affect functionality.
+Donations are optional and do not affect functionality. The extension popup shows this address and a QR code for easy copying.
 
-**Before publishing**: In `popup.js`, set `DONATE_URL` to your GitHub repo or donation page if you want the popup donate link to point to your page.
+You can install from [GitHub](https://github.com/sitdownpls9527/study-com-dual-captions) (Load unpacked) or from the [Chrome Web Store](https://chrome.google.com/webstore) once the extension is published there.
 
-You can install from GitHub (Load unpacked) or from the [Chrome Web Store](https://chrome.google.com/webstore) once the extension is published there.
+**Publishing / 上架說明**  
+The extension is fine to ship as-is. For Ollama, tell users to use the bundled proxy: run `python3 ollama-proxy.py 11435` and set the URL to `http://127.0.0.1:11435/v1`. Describe: “Ollama: run ollama-proxy.py and point the URL to 127.0.0.1:11435/v1 (see README).”
 
 ## Technical notes
 

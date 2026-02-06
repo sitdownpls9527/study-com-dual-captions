@@ -5,14 +5,19 @@ const STORAGE_KEYS = {
   autoSaveSubtitles: "auto_save_subtitles",
   subtitleTrackMode: "subtitle_track_mode",
   extensionPaused: "extension_paused",
+  ollamaModel: "ollama_model",
+  ollamaBaseUrl: "ollama_base_url",
 };
 const input = document.getElementById("googleKey");
 const translationSourceSelect = document.getElementById("translationSource");
 const targetLanguageSelect = document.getElementById("targetLanguage");
 const subtitleTrackModeSelect = document.getElementById("subtitleTrackMode");
+const ollamaModelInput = document.getElementById("ollamaModel");
+const ollamaBaseUrlInput = document.getElementById("ollamaBaseUrl");
 const autoSaveSubtitlesCheckbox = document.getElementById("autoSaveSubtitles");
 const pauseExtensionBtn = document.getElementById("pauseExtension");
 const googleKeySection = document.getElementById("googleKeySection");
+const ollamaSection = document.getElementById("ollamaSection");
 const saveBtn = document.getElementById("save");
 const status = document.getElementById("status");
 const openFolderBtn = document.getElementById("openFolder");
@@ -40,9 +45,10 @@ document.getElementById("copyDonate")?.addEventListener("click", () => {
   });
 });
 
-function updateGoogleKeyVisibility() {
+function updateSourceVisibility() {
   const source = translationSourceSelect.value;
   googleKeySection.style.display = source === "google" ? "block" : "none";
+  ollamaSection.style.display = source === "ollama" ? "block" : "none";
 }
 
 function updatePauseButton(paused) {
@@ -58,18 +64,22 @@ chrome.storage.local.get([
   STORAGE_KEYS.autoSaveSubtitles,
   STORAGE_KEYS.subtitleTrackMode,
   STORAGE_KEYS.extensionPaused,
+  STORAGE_KEYS.ollamaModel,
+  STORAGE_KEYS.ollamaBaseUrl,
 ], (data) => {
   input.value = data[STORAGE_KEYS.googleKey] || "";
   translationSourceSelect.value = data[STORAGE_KEYS.translationSource] || "mymemory";
   targetLanguageSelect.value = data[STORAGE_KEYS.targetLanguage] || "zh-TW";
   subtitleTrackModeSelect.value = data[STORAGE_KEYS.subtitleTrackMode] || "dual";
+  ollamaModelInput.value = data[STORAGE_KEYS.ollamaModel] || "translategemma:4b";
+  ollamaBaseUrlInput.value = data[STORAGE_KEYS.ollamaBaseUrl] || "http://127.0.0.1:11435/v1";
   autoSaveSubtitlesCheckbox.checked = data[STORAGE_KEYS.autoSaveSubtitles] === true;
   updatePauseButton(!!data[STORAGE_KEYS.extensionPaused]);
   if (input.value) input.placeholder = "Key saved (edit and save to change)";
-  updateGoogleKeyVisibility();
+  updateSourceVisibility();
 });
 
-translationSourceSelect.addEventListener("change", updateGoogleKeyVisibility);
+translationSourceSelect.addEventListener("change", updateSourceVisibility);
 
 saveBtn.addEventListener("click", () => {
   const key = (input.value || "").trim();
@@ -77,15 +87,51 @@ saveBtn.addEventListener("click", () => {
   const target = targetLanguageSelect.value;
   const autoSave = autoSaveSubtitlesCheckbox.checked;
   const trackMode = subtitleTrackModeSelect.value;
+  const ollamaModel = (ollamaModelInput.value || "").trim();
+  const ollamaBaseUrl = (ollamaBaseUrlInput.value || "").trim();
   chrome.storage.local.set({
     [STORAGE_KEYS.googleKey]: key,
     [STORAGE_KEYS.translationSource]: source,
     [STORAGE_KEYS.targetLanguage]: target,
     [STORAGE_KEYS.autoSaveSubtitles]: autoSave,
     [STORAGE_KEYS.subtitleTrackMode]: trackMode,
+    [STORAGE_KEYS.ollamaModel]: ollamaModel || "translategemma:4b",
+    [STORAGE_KEYS.ollamaBaseUrl]: ollamaBaseUrl || "http://127.0.0.1:11435/v1",
   }, () => {
-    const names = { mymemory: "MyMemory", libretranslate: "LibreTranslate", lingva: "Lingva", google: "Google" };
+    const names = { mymemory: "MyMemory", libretranslate: "LibreTranslate", lingva: "Lingva", google: "Google", ollama: "Ollama" };
     showStatus("Saved. " + (names[source] || source) + " → " + target + ".", false);
+  });
+});
+
+document.getElementById("testOllama")?.addEventListener("click", () => {
+  const btn = document.getElementById("testOllama");
+  const prevText = btn.textContent;
+  btn.textContent = "Testing…";
+  btn.disabled = true;
+  chrome.runtime.sendMessage({ type: "TEST_OLLAMA" }, (res) => {
+    btn.textContent = prevText;
+    btn.disabled = false;
+    if (chrome.runtime.lastError) {
+      showStatus("Error: " + chrome.runtime.lastError.message, true);
+      return;
+    }
+    if (res && res.ok && res.content) {
+      showStatus("OK: " + res.content + (res.status ? " [HTTP " + res.status + "]" : ""), false);
+    } else {
+      const err = (res && res.error) ? res.error : "unknown";
+      const preview = (res && res.rawPreview) ? res.rawPreview : "";
+      const statusInfo = (res && res.status) ? " HTTP " + res.status + (res.statusText ? " " + res.statusText : "") : "";
+      const keysInfo = (res && res.debugKeys && res.debugKeys.length) ? " Keys: " + res.debugKeys.join(",") : "";
+      let msg = "Failed: " + err + statusInfo + keysInfo + (preview ? " (full response copied)" : "");
+      if (err === "ollama_403_forbidden") {
+        msg += ". 請用本機轉發：終端執行 python3 ollama-proxy.py 11435，URL 改成 http://127.0.0.1:11435/v1 並儲存。";
+        if (res && res.requestUrl) msg += " 目前請求網址: " + res.requestUrl;
+      }
+      if (err === "ollama_connection_failed" || err === "Failed to fetch") msg += " 請確認：(1) Ollama 已啟動；(2) proxy 有在跑（python3 ollama-proxy.py 11435）；(3) URL 填 http://127.0.0.1:11435/v1";
+      showStatus(msg, true);
+      const toCopy = "Error: " + err + (res && res.status ? "\nHTTP: " + res.status + " " + (res.statusText || "") : "") + (res && res.debugKeys ? "\nTop-level keys: " + res.debugKeys.join(", ") : "") + "\n\nRaw response:\n" + (preview || "(none)");
+      if (preview || res) navigator.clipboard.writeText(toCopy).catch(() => {});
+    }
   });
 });
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Study.com Dual Captions (EN \u2192 zh-TW)",
-  "version": "1.0.0",
+  "name": "Study.com Dual Captions",
+  "version": "2.0.0",
   "description": "Show English captions with Traditional Chinese translation on Study.com videos. Free and open source.",
   "permissions": [
     "storage",
@@ -20,7 +20,9 @@
     "https://lingva.ml/*",
     "https://translate.igna.wtf/*",
     "https://translate.plausibility.cloud/*",
-    "https://lingva.lunar.icu/*"
+    "https://lingva.lunar.icu/*",
+    "http://localhost:11435/*",
+    "http://*/*"
   ],
   "action": {
     "default_popup": "popup.html",

@@ -140,12 +140,22 @@
     <option value="libretranslate">LibreTranslate (free)</option>
     <option value="lingva">Lingva (Google-style, free, no key)</option>
     <option value="google">Google Translate (your API key)</option>
+    <option value="ollama">Ollama (local, full subtitle)</option>
   </select>
-  <p class="hint">Free options = machine translation; quota is per user. If one hits its limit, another is tried automatically. Lingva = same quality as Google, no key.</p>
+  <p class="hint">Free options = machine translation; quota is per user. Ollama = send full subtitle to local Ollama at once (some wait).</p>
   <div id="googleKeySection">
     <label for="googleKey">Google Cloud Translation API Key</label>
     <input type="password" id="googleKey" placeholder="Enter API Key" autocomplete="off">
     <p class="hint">Only used when "Google Translate" is selected. ≈500K chars/month free.</p>
+  </div>
+  <div id="ollamaSection">
+    <label for="ollamaBaseUrl">Ollama server URL</label>
+    <input type="text" id="ollamaBaseUrl" placeholder="http://127.0.0.1:11435/v1 (本機轉發) 或其它 Ollama URL" autocomplete="off">
+    <label for="ollamaModel">Ollama model name</label>
+    <input type="text" id="ollamaModel" placeholder="e.g. translategemma:4b" autocomplete="off">
+    <p class="hint">Only used when "Ollama" is selected. Use localhost or another machine's IP (same network). Full subtitle is sent once; may take a moment.</p>
+    <button type="button" id="testOllama" class="btn-secondary">Test Ollama connection</button>
+    <p class="hint" style="margin-top:4px">Sends "Hello" and shows the translation or error. Use this to verify URL and model before opening a video.</p>
   </div>
   <label for="subtitleTrackMode">Subtitle display</label>
   <select id="subtitleTrackMode">
@@ -173,7 +183,8 @@
     ❤️ Support open source · Donate (USDT TRC20)<br>
     <img id="donateQr" class="donate-qr" alt="QR code for USDT TRC20 address" width="100" height="100"><br>
     <span class="donate-addr" id="donateAddr" title="USDT TRC20"></span><br>
-    <button type="button" class="donate-copy" id="copyDonate">Copy address</button>
+    <button type="button" class="donate-copy" id="copyDonate">Copy address</button><br>
+    <a href="https://github.com/sitdownpls9527/study-com-dual-captions" target="_blank" rel="noopener">GitHub</a>
   </p>
   <script src="popup.js"></script>
 </body>
