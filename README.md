@@ -64,28 +64,7 @@ Donations are optional and do not affect functionality.
 
 **Before publishing**: In `popup.js`, set `DONATE_URL` to your GitHub repo or donation page if you want the popup donate link to point to your page.
 
-## Publishing to Chrome Web Store
-
-### Will it pass review?
-
-In general, **yes**, if you follow the checklist below. This extension has a **single purpose** (captions/translation on Study.com), uses **only necessary permissions**, and **does not collect personal data**—caption text is sent only to translation APIs to provide the feature. Chrome may still ask for a **privacy policy URL**; use your repo’s **PRIVACY.md** (e.g. `https://github.com/YOUR_USERNAME/study-com-dual-captions/blob/main/PRIVACY.md`).
-
-**Pre-submission checklist:**  
-- [ ] Add a **privacy policy** link in the store listing (point to PRIVACY.md).  
-- [ ] In the dashboard, **justify each permission** (storage = settings; downloads = saving subtitles; tabs = “Save current video subtitles”; host = study.com + translation/caption APIs).  
-- [ ] **Description and screenshots** match the extension (no misleading claims).  
-- [ ] **Icons** 128×128 and 48×48.  
-- [ ] No off-store code; your code is self-contained.
-
-### Upload steps
-
-1. **Developer account**: [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) (one-time fee ~$5 USD).
-2. **Package**: Zip the project (include `manifest.json`, `background.js`, `content.js`, `content.css`, `popup.html`, `popup.js`; exclude `.git` / `node_modules`).
-3. **Icons**: Provide 128×128 and 48×48.
-4. **Listing**: Short description, screenshots, and **privacy policy URL** (e.g. link to PRIVACY.md on GitHub).
-5. **Upload**: Upload zip, set visibility to Public, submit for review.
-
-You can keep both GitHub and Chrome Web Store; users can install from either.
+You can install from GitHub (Load unpacked) or from the [Chrome Web Store](https://chrome.google.com/webstore) once the extension is published there.
 
 ## Technical notes
 
